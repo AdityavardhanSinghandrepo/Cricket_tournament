@@ -58,7 +58,7 @@ def init_db(app):
     with app.app_context():
         db.create_all()
         if not Admin.query.filter_by(username='Admin').first():
-            default_admin = Admin(username='Admin', password='7829553187')
+            default_admin = Admin(username='Admin', password='1234567890')
             db.session.add(default_admin)
         if not Settings.query.first():
             default_settings = Settings(registration_open=False, is_live=False)
