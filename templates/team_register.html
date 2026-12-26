@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Players — {{ team.name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 sm:p-6 font-sans">
+    <div class="border-2 border-slate-700 bg-slate-900/60 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl max-w-2xl w-full">
+
+        {% if success %}
+            <div class="text-center space-y-4 py-6">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 text-2xl font-bold">
+                    ✓
+                </div>
+                <h1 class="text-2xl font-extrabold text-white">Registration Successful!</h1>
+                <p class="text-sm text-slate-300">
+                    Your squad for <strong class="text-emerald-400">{{ team.name }}</strong> has been saved. Redirecting to the home page...
+                </p>
+                <a href="/"
+                   class="inline-block px-5 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+                    Go to Home Now
+                </a>
+            </div>
+            <script>
+                setTimeout(function () {
+                    window.location.href = '/';
+                }, 2000);
+            </script>
+        {% else %}
+            <div class="text-center space-y-1">
+                <h1 class="text-2xl font-extrabold text-white">{{ team.name }}</h1>
+                <p class="text-xs text-slate-400">
+                    Enter your squad names below. At least <strong class="text-slate-200">11 players</strong> are required (up to 13).
+                </p>
+            </div>
+
+            {% if error %}
+                <div class="p-3 rounded-xl border border-rose-500/50 bg-rose-500/10 text-rose-400 text-sm text-center font-semibold">
+                    {{ error }}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="/team-register" class="space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {% for i in range(1, 14) %}
+                        <div>
+                            <label for="player_{{ i }}" class="block text-xs font-semibold text-slate-300 mb-1">
+                                Player {{ i }}
+                                {% if i <= 11 %}
+                                    <span class="text-emerald-400">*</span>
+                                {% else %}
+                                    <span class="text-slate-500 font-normal">(optional)</span>
+                                {% endif %}
+                            </label>
+                            <input
+                                id="player_{{ i }}"
+                                name="player_{{ i }}"
+                                type="text"
+                                value="{{ players[i - 1] }}"
+                                placeholder="Enter player {{ i }} name"
+                                {% if i <= 11 %}required{% endif %}
+                                class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500">
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="flex items-center gap-3 pt-2">
+                    <a href="/"
+                       class="flex-1 text-center py-2.5 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">
+                        Cancel
+                    </a>
+                    <button type="submit"
+                        class="cursor-pointer flex-1 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+                        Save &amp; Register Team
+                    </button>
+                </div>
+            </form>
+        {% endif %}
+
+    </div>
+</body>
+</html>

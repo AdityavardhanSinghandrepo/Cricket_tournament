@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Tournament</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+
+    <!-- OUTER CONTAINER -->
+    <div class="max-w-5xl w-full mx-auto my-6 px-4 flex-1 flex flex-col">
+        <div class="border-2 border-slate-700 rounded-2xl bg-slate-900/60 flex-1 flex flex-col overflow-visible shadow-2xl">
+
+            <!-- 1. TOP NAVBAR -->
+            <header class="border-b-2 border-slate-700 px-6 py-4 flex items-center justify-between gap-4">
+                
+                <!-- Left: Live Match -->
+                {% if is_live %}
+                    <a href="/B"
+                       class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-rose-500/60 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-bold text-sm transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                        <span>Live Match</span>
+                    </a>
+                {% else %}
+                    <button id="live-match-btn" disabled
+                       class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-700 bg-slate-800/50 text-slate-500 font-semibold text-sm transition cursor-not-allowed">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+                        <span>No Live Match</span>
+                    </button>
+                {% endif %}
+
+                <!-- Right: Admin -->
+                <div class="flex items-center gap-4">
+                    <button onclick="openAdminModal()" type="button"
+                       class="cursor-pointer px-4 py-2 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+                        Admin
+                    </button>
+                </div>
+            </header>
+
+            <!-- 2. MAIN BODY -->
+            <main class="p-6 sm:p-10 flex-1 flex flex-col justify-between gap-8">
+
+                <!-- MIDDLE REGISTRATION BOX -->
+                <section class="my-auto">
+                    {% if registration_open %}
+                        <div class="border-2 border-emerald-500/60 bg-emerald-500/10 rounded-xl p-6 text-center space-y-4">
+                            <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                                Registration Enabled
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold text-white">
+                                Registration — Open
+                            </h1>
+                            <p class="text-sm text-slate-300 max-w-md mx-auto">
+                                Registration is now open. Log in with your team password to check or complete your registration.
+                            </p>
+                            <div>
+                                <a href="/team-login"
+                                   class="inline-block px-6 py-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+                                    Login
+                                </a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div id="reg-closed-box" class="border-2 border-slate-700 bg-slate-800/50 rounded-xl p-6 text-center space-y-4">
+                            <div class="inline-block px-3 py-1 rounded-full bg-slate-700 text-slate-300 text-xs font-bold uppercase tracking-wider">
+                                Registration Closed
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-300">
+                                Registration — Not Started
+                            </h1>
+                            <p class="text-sm text-slate-400 max-w-md mx-auto">
+                                Registration is currently closed. Team login is disabled until the admin opens the upcoming tournament.
+                            </p>
+                            <div>
+                                <button disabled
+                                   class="px-6 py-3 rounded-lg bg-slate-800 border border-slate-700 text-slate-500 font-semibold text-sm cursor-not-allowed">
+                                    Login Disabled
+                                </button>
+                            </div>
+                        </div>
+                    {% endif %}
+                </section>
+
+                <!-- POINTS TABLE SECTION -->
+                <section class="border-2 border-slate-700 bg-slate-900 rounded-xl p-6 sm:p-8 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg sm:text-xl font-bold text-white">Points Table</h2>
+                        <span class="text-xs text-slate-400">Win: 2 pts • Tie: 1 pt • Loss: 0 pts</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs uppercase text-slate-400 border-b border-slate-700">
+                                <tr>
+                                    <th class="py-2 pr-3">#</th>
+                                    <th class="py-2 pr-3">Team</th>
+                                    <th class="py-2 px-2 text-right">M</th>
+                                    <th class="py-2 px-2 text-right">W</th>
+                                    <th class="py-2 px-2 text-right">L</th>
+                                    <th class="py-2 px-2 text-right">T</th>
+                                    <th class="py-2 px-2 text-right">NRR</th>
+                                    <th class="py-2 pl-2 text-right text-emerald-400">Pts</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                {% if standings %}
+                                    {% for row in standings %}
+                                        <tr class="hover:bg-slate-800/40 transition">
+                                            <td class="py-2.5 pr-3 text-slate-400">{{ loop.index }}</td>
+                                            <td class="py-2.5 pr-3 font-semibold text-white">{{ row.team_name }}</td>
+                                            <td class="py-2.5 px-2 text-right text-slate-300">{{ row.played }}</td>
+                                            <td class="py-2.5 px-2 text-right text-emerald-400 font-medium">{{ row.won }}</td>
+                                            <td class="py-2.5 px-2 text-right text-rose-400">{{ row.lost }}</td>
+                                            <td class="py-2.5 px-2 text-right text-amber-400">{{ row.tied }}</td>
+                                            <td class="py-2.5 px-2 text-right text-slate-300">{{ row.nrr_display }}</td>
+                                            <td class="py-2.5 pl-2 text-right font-extrabold text-white">{{ row.points }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="8" class="py-4 text-center text-slate-500 text-xs italic">
+                                            No matches finished yet. Complete a match to populate the points table.
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 3. BOTTOM BOX: Details about Tournament & Organisers -->
+                <section class="border-2 border-slate-700 bg-slate-900 rounded-xl p-6 sm:p-8">
+                    <h2 class="text-lg sm:text-xl font-bold text-white mb-3">
+                        Details about Tournament &amp; Organisers
+                    </h2>
+                    <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                        Welcome to the official portal of our bi-annual Cricket Championship, hosted every <strong>Summer</strong> and <strong>Winter</strong>. Each edition features <strong>6 competitive teams</strong> battling through league matches and knockouts.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-800 text-xs text-slate-400">
+                        <div>
+                            <span class="text-slate-200 font-semibold block mb-1">Tournament Format</span>
+                            <span>6 Teams per Season • Summer &amp; Winter Editions • Live Ball-by-Ball Scoring</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-200 font-semibold block mb-1">Organising Committee</span>
+                            <span>Managed by the Sports &amp; Tournament Committee • Contact: organisers@cricleague.local</span>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+
+        </div>
+    </div>
+
+    <!-- ADMIN PASSWORD PAGE (OR) ADMIN-MODAL -->
+    <div id="admin-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button onclick="closeAdminModal()" type="button"
+                class="cursor-pointer absolute top-4 right-4 text-slate-400 hover:text-white text-xl leading-none">
+                &times;
+            </button>
+
+            <h2 class="text-xl font-bold text-white mb-1">Admin Verification</h2>
+            <p class="text-xs text-slate-400 mb-4">Enter your password to continue to the Admin page.</p>
+
+            <form onsubmit="verifyAdminPassword(event)" class="space-y-4">
+                <div>
+                    <label for="admin-password" class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                    <input id="admin-password" type="password" placeholder="Enter password" required
+                        class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500">
+                </div>
+                <p id="admin-error" class="hidden text-xs text-rose-400"></p>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeAdminModal()"
+                        class="cursor-pointer flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="cursor-pointer flex-1 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+                        Verify
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        //When Admin is clicked then Admin password or admin-modal page is displayed.
+        function openAdminModal() {
+            document.getElementById('admin-modal').classList.remove('hidden');
+            document.getElementById('admin-error').classList.add('hidden');
+            const input = document.getElementById('admin-password');
+            input.value = '';
+            input.focus();
+        }
+        //Either close Admin modal page by cross or by cancel button.
+        function closeAdminModal() {
+            document.getElementById('admin-modal').classList.add('hidden');
+        }
+        //Veryfying Admin details + callinf flask for verification.
+        async function verifyAdminPassword(event) {
+            event.preventDefault(); //Does not allow refreshing the page, after form is submitted.
+            const password = document.getElementById('admin-password').value;
+            const errorEl = document.getElementById('admin-error');
+            errorEl.classList.add('hidden');
+
+            try {
+                const response = await fetch('/verify-admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: password })
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    window.location.href = result.redirect;
+                } else {
+                    errorEl.textContent = result.message || 'Incorrect password.';
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorEl.textContent = 'Server error. Try again!!';
+                errorEl.classList.remove('hidden');
+            }
+        }
+    </script>
+
+</body>
+</html>

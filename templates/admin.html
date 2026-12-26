@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Page</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans p-4 sm:p-6">
+
+    <!-- OUTER CONTAINER -->
+    <div class="max-w-5xl w-full mx-auto flex-1 flex flex-col">
+        
+        <!-- PAGE TITLE -->
+        <div class="flex items-center justify-between mb-4">
+            <h1 class="text-2xl font-extrabold text-white tracking-wide">Admin-Page</h1>
+            <a href="/logout"
+               class="px-4 py-1.5 rounded-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+                Logout
+            </a>
+        </div>
+
+        <!-- MAIN WIREFRAME BOX -->
+        <div class="border-2 border-slate-700 rounded-2xl bg-slate-900/60 flex-1 grid grid-cols-1 md:grid-cols-4 overflow-hidden shadow-2xl">
+            
+            <!-- LEFT SIDEBAR -->
+            <aside class="border-b-2 md:border-b-0 md:border-r-2 border-slate-700 p-5 flex flex-col justify-between gap-6">
+                
+                <div class="space-y-6">
+                    <!-- Registration Control (Toggle Start / Stop when 6 teams exist) -->
+                    <div class="space-y-2">
+                        <button id="reg-toggle-btn" onclick="toggleRegistration()" type="button"
+                            {% if teams|length < 6 %}disabled{% endif %}
+                            class="w-full px-3 py-2 rounded-lg border text-sm font-bold transition
+                            {% if teams|length < 6 %}
+                                border-slate-600 bg-slate-800 text-slate-500 cursor-not-allowed
+                            {% elif registration_open %}
+                                cursor-pointer border-rose-500/60 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400
+                            {% else %}
+                                cursor-pointer border-emerald-500/60 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400
+                            {% endif %}">
+                            {% if registration_open %}Stop Registration{% else %}Start Registration{% endif %}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Create Team Control (ACTIVE until 6 teams exist) -->
+                <div class="space-y-2 pt-4 border-t border-slate-800">
+                    <button id="create-team-btn" onclick="openCreateTeamModal()" type="button"
+                        {% if teams|length >= 6 %}disabled{% endif %}
+                        class="w-full px-3 py-2 rounded-lg border text-sm font-bold transition
+                        {% if teams|length >= 6 %}
+                            border-slate-600 bg-slate-800 text-slate-500 cursor-not-allowed
+                        {% else %}
+                            cursor-pointer border-sky-500/60 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400
+                        {% endif %}">
+                        Create Team
+                    </button>
+                    <p class="text-[11px] text-slate-400 leading-snug">
+                        ↳ can't create if 6 teams already exist.
+                    </p>
+                </div>
+
+            </aside>
+
+            <!-- RIGHT CONTENT AREA -->
+            <div class="md:col-span-3 flex flex-col">
+                
+                <!-- TOP HEADER BAR -->
+                <header class="border-b-2 border-slate-700 p-5 flex flex-wrap items-center justify-between gap-4">
+                    
+                    <!-- Create new Match (enabled only when 6 teams exist) -->
+                    {% if teams|length >= 6 %}
+                        <a href="/create-match"
+                           class="px-5 py-2.5 rounded-lg border border-amber-500/60 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-sm font-bold transition">
+                            Create new Match
+                        </a>
+                    {% else %}
+                        <button type="button" disabled
+                            class="px-5 py-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-500 text-sm font-bold cursor-not-allowed">
+                            Create new Match
+                        </button>
+                    {% endif %}
+
+                    <!-- Change Password Button (ACTIVE) -->
+                    <button onclick="openChangePasswordModal()" type="button"
+                        class="cursor-pointer px-5 py-2.5 rounded-lg border border-emerald-500/60 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-sm font-bold transition">
+                        Change Password
+                    </button>
+                </header>
+
+                <!-- TEAM CREATED SECTION -->
+                <main class="p-5 sm:p-8 flex-1 flex flex-col items-center justify-center gap-6">
+                    <div class="w-full max-w-xl border-2 border-slate-700 bg-slate-900 rounded-xl p-6 space-y-4">
+                        <div class="text-center">
+                            <span class="inline-block px-4 py-1.5 rounded-md border border-slate-600 bg-slate-800 text-sm font-bold text-white">
+                                Team Created
+                            </span>
+                        </div>
+                        <ol id="teams-list" class="space-y-2.5 text-sm text-slate-300 pl-2">
+                            {% for i in range(6) %}
+                                <li class="flex items-center justify-between gap-3 {% if i < 5 %}border-b border-slate-800 pb-1.5{% else %}pb-1{% endif %}">
+                                    <div>
+                                        {{ i + 1 }}.
+                                        {% if i < teams|length %}
+                                            <span class="text-white font-semibold ml-1">{{ teams[i].name }}</span>
+                                            <span class="text-xs text-amber-400 ml-2">(Password: {{ teams[i].password }})</span>
+                                        {% else %}
+                                            <span class="text-slate-500 italic ml-1">—</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if i < teams|length %}
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <button type="button"
+                                                data-team-id="{{ teams[i].id }}"
+                                                data-team-name="{{ teams[i].name }}"
+                                                onclick="viewTeam(this)"
+                                                class="cursor-pointer px-2.5 py-1 rounded-md border border-sky-500/50 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-semibold transition">
+                                                View Team
+                                            </button>
+                                            <button type="button"
+                                                data-team-id="{{ teams[i].id }}"
+                                                data-team-name="{{ teams[i].name }}"
+                                                onclick="deleteTeam(this)"
+                                                class="cursor-pointer px-2.5 py-1 rounded-md border border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold transition">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </div>
+
+                    <!-- END TOURNAMENT BUTTON -->
+                    <div class="w-full max-w-xl">
+                        <button type="button" onclick="endTournament()"
+                            class="cursor-pointer w-full py-2.5 rounded-xl border border-rose-500/60 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-sm font-bold transition">
+                            End Tournament (Clear All Data Except Admin)
+                        </button>
+                    </div>
+                </main>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW TEAM MEMBERS MODAL -->
+    <div id="view-team-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button onclick="closeViewTeamModal()" type="button"
+                class="cursor-pointer absolute top-4 right-4 text-slate-400 hover:text-white text-xl leading-none">
+                &times;
+            </button>
+
+            <h2 id="view-team-title" class="text-xl font-bold text-white mb-1">Team Members</h2>
+            <p class="text-xs text-slate-400 mb-4">Registered players (up to 13).</p>
+
+            <ol id="view-team-players" class="space-y-1.5 text-sm text-slate-200 max-h-80 overflow-y-auto pr-1">
+            </ol>
+
+            <div class="mt-5">
+                <button type="button" onclick="closeViewTeamModal()"
+                    class="cursor-pointer w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATE TEAM MODAL -->
+    <div id="create-team-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button onclick="closeCreateTeamModal()" type="button"
+                class="cursor-pointer absolute top-4 right-4 text-slate-400 hover:text-white text-xl leading-none">
+                &times;
+            </button>
+
+            <h2 class="text-xl font-bold text-white mb-1">Create Team</h2>
+            <p class="text-xs text-slate-400 mb-4">Enter a team name and password. Maximum 6 teams allowed.</p>
+
+            <form onsubmit="submitNewTeam(event)" class="space-y-4">
+                <div>
+                    <label for="team-name" class="block text-xs font-semibold text-slate-300 mb-1">Team Name</label>
+                    <input id="team-name" type="text" placeholder="Enter team name" required
+                        class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500">
+                </div>
+
+                <div>
+                    <label for="team-password" class="block text-xs font-semibold text-slate-300 mb-1">Team Password</label>
+                    <input id="team-password" type="password" placeholder="Enter team password" required
+                        class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500">
+                </div>
+
+                <p id="team-error" class="hidden text-xs text-rose-400"></p>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeCreateTeamModal()"
+                        class="cursor-pointer flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="cursor-pointer flex-1 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">
+                        Save Team
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CHANGE PASSWORD MODAL (Only New Password Required) -->
+    <div id="change-password-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button onclick="closeChangePasswordModal()" type="button"
+                class="cursor-pointer absolute top-4 right-4 text-slate-400 hover:text-white text-xl leading-none">
+                &times;
+            </button>
+
+            <h2 class="text-xl font-bold text-white mb-1">Change Password</h2>
+            <p class="text-xs text-slate-400 mb-4">Enter a new password. You will be logged out automatically after saving.</p>
+
+            <form onsubmit="submitNewPassword(event)" class="space-y-4">
+                <div>
+                    <label for="new-password" class="block text-xs font-semibold text-slate-300 mb-1">New Password</label>
+                    <input id="new-password" type="password" placeholder="Enter new password" required
+                        class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <p id="pw-error" class="hidden text-xs text-rose-400"></p>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeChangePasswordModal()"
+                        class="cursor-pointer flex-1 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="cursor-pointer flex-1 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+                        Change Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        function openCreateTeamModal() {
+            document.getElementById('create-team-modal').classList.remove('hidden');
+            document.getElementById('team-error').classList.add('hidden');
+            document.getElementById('team-name').value = '';
+            document.getElementById('team-password').value = '';
+            document.getElementById('team-name').focus();
+        }
+
+        function closeCreateTeamModal() {
+            document.getElementById('create-team-modal').classList.add('hidden');
+        }
+
+        function closeViewTeamModal() {
+            document.getElementById('view-team-modal').classList.add('hidden');
+        }
+
+        async function viewTeam(btn) {
+            const teamId = btn.dataset.teamId;
+            const teamName = btn.dataset.teamName;
+
+            try {
+                const response = await fetch(`/team-members/${teamId}`);
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    document.getElementById('view-team-title').textContent = `${result.name} — Squad`;
+                    const listEl = document.getElementById('view-team-players');
+                    listEl.innerHTML = '';
+
+                    result.players.forEach((player, index) => {
+                        const li = document.createElement('li');
+                        li.className = 'flex items-center justify-between border-b border-slate-800 pb-1.5 last:border-b-0';
+
+                        const numSpan = document.createElement('span');
+                        numSpan.className = 'text-slate-400 text-xs w-7';
+                        numSpan.textContent = `${index + 1}.`;
+
+                        const nameSpan = document.createElement('span');
+                        if (player && player.trim() !== '') {
+                            nameSpan.className = 'flex-1 text-white font-medium';
+                            nameSpan.textContent = player;
+                        } else {
+                            nameSpan.className = 'flex-1 text-slate-500 italic text-xs';
+                            nameSpan.textContent = '— Not registered yet —';
+                        }
+
+                        li.appendChild(numSpan);
+                        li.appendChild(nameSpan);
+                        listEl.appendChild(li);
+                    });
+
+                    document.getElementById('view-team-modal').classList.remove('hidden');
+                } else {
+                    alert(result.message || `Could not load players for ${teamName}.`);
+                }
+            } catch (err) {
+                alert('Server error. Try later!.');
+            }
+        }
+
+        function updateRegistrationButton(teamCount, registrationOpen) {
+            const regBtn = document.getElementById('reg-toggle-btn');
+            if (teamCount < 6) {
+                regBtn.disabled = true;
+                regBtn.textContent = 'Start Registration';
+                regBtn.className = 'w-full px-3 py-2 rounded-lg border text-sm font-bold transition border-slate-600 bg-slate-800 text-slate-500 cursor-not-allowed';
+            } else if (registrationOpen) {
+                regBtn.disabled = false;
+                regBtn.textContent = 'Stop Registration';
+                regBtn.className = 'w-full px-3 py-2 rounded-lg border text-sm font-bold transition cursor-pointer border-rose-500/60 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400';
+            } else {
+                regBtn.disabled = false;
+                regBtn.textContent = 'Start Registration';
+                regBtn.className = 'w-full px-3 py-2 rounded-lg border text-sm font-bold transition cursor-pointer border-emerald-500/60 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400';
+            }
+        }
+
+        function renderTeamsList(teams, registrationOpen) {
+            const listEl = document.getElementById('teams-list');
+            listEl.innerHTML = '';
+
+            for (let i = 0; i < 6; i++) {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between gap-3 ' + (i < 5 ? 'border-b border-slate-800 pb-1.5' : 'pb-1');
+
+                const leftDiv = document.createElement('div');
+                leftDiv.appendChild(document.createTextNode(`${i + 1}. `));
+
+                if (i < teams.length) {
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'text-white font-semibold ml-1';
+                    nameSpan.textContent = teams[i].name;
+                    leftDiv.appendChild(nameSpan);
+
+                    const pwSpan = document.createElement('span');
+                    pwSpan.className = 'text-xs text-amber-400 ml-2';
+                    pwSpan.textContent = `(Password: ${teams[i].password})`;
+                    leftDiv.appendChild(pwSpan);
+                } else {
+                    const emptySpan = document.createElement('span');
+                    emptySpan.className = 'text-slate-500 italic ml-1';
+                    emptySpan.textContent = '—';
+                    leftDiv.appendChild(emptySpan);
+                }
+
+                li.appendChild(leftDiv);
+
+                if (i < teams.length) {
+                    const btnGroup = document.createElement('div');
+                    btnGroup.className = 'flex items-center gap-2 shrink-0';
+
+                    const viewBtn = document.createElement('button');
+                    viewBtn.type = 'button';
+                    viewBtn.textContent = 'View Team';
+                    viewBtn.dataset.teamId = teams[i].id;
+                    viewBtn.dataset.teamName = teams[i].name;
+                    viewBtn.className = 'cursor-pointer px-2.5 py-1 rounded-md border border-sky-500/50 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-semibold transition';
+                    viewBtn.onclick = function () { viewTeam(this); };
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.textContent = 'Delete';
+                    delBtn.dataset.teamId = teams[i].id;
+                    delBtn.dataset.teamName = teams[i].name;
+                    delBtn.className = 'cursor-pointer px-2.5 py-1 rounded-md border border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold transition';
+                    delBtn.onclick = function () { deleteTeam(this); };
+
+                    btnGroup.appendChild(viewBtn);
+                    btnGroup.appendChild(delBtn);
+                    li.appendChild(btnGroup);
+                }
+
+                listEl.appendChild(li);
+            }
+
+            // Enable or disable Create Team button based on count
+            const btn = document.getElementById('create-team-btn');
+            if (teams.length >= 6) {
+                btn.disabled = true;
+                btn.className = 'w-full px-3 py-2 rounded-lg border border-slate-600 bg-slate-800 text-sm font-bold text-slate-500 cursor-not-allowed';
+            } else {
+                btn.disabled = false;
+                btn.className = 'w-full px-3 py-2 rounded-lg border text-sm font-bold transition cursor-pointer border-sky-500/60 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400';
+            }
+
+            updateRegistrationButton(teams.length, registrationOpen);
+        }
+
+        async function submitNewTeam(event) {
+            event.preventDefault();
+            const teamName = document.getElementById('team-name').value;
+            const teamPassword = document.getElementById('team-password').value;
+            const errorEl = document.getElementById('team-error');
+            errorEl.classList.add('hidden');
+
+            try {
+                const response = await fetch('/create-team', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: teamName, password: teamPassword })
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    renderTeamsList(result.teams, result.registration_open);
+                    closeCreateTeamModal();
+                } else {
+                    errorEl.textContent = result.message || 'Could not create team.';
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorEl.textContent = 'Server error. Flask is not running.';
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        async function deleteTeam(btn) {
+            const teamId = btn.dataset.teamId;
+            const teamName = btn.dataset.teamName;
+
+            if (!confirm(`Delete team "${teamName}" and all its details from the database?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/delete-team/${teamId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    renderTeamsList(result.teams, result.registration_open);
+                } else {
+                    alert(result.message || 'Could not delete team.');
+                }
+            } catch (err) {
+                alert('Server error. Flask is  running.');
+            }
+        }
+
+        async function toggleRegistration() {
+            try {
+                const response = await fetch('/toggle-registration', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    updateRegistrationButton(result.team_count, result.registration_open);
+                } else {
+                    alert(result.message || 'Could not update registration status.');
+                }
+            } catch (err) {
+                alert('Server error. Make sure Flask is running.');
+            }
+        }
+
+        async function endTournament() {
+            if (!confirm('Are you sure you want to end the tournament? This will delete all teams, player lists, points table records, and match state. Your Admin account will remain untouched.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/end-tournament', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    window.location.href = result.redirect;
+                } else {
+                    alert(result.message || 'Could not end tournament.');
+                }
+            } catch (err) {
+                alert('Server error. Flask is not running.');
+            }
+        }
+
+        // Change Password Modal Logic
+        function openChangePasswordModal() {
+            document.getElementById('change-password-modal').classList.remove('hidden');
+            document.getElementById('pw-error').classList.add('hidden');
+            const input = document.getElementById('new-password');
+            input.value = '';
+            input.focus();
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('change-password-modal').classList.add('hidden');
+        }
+
+        async function submitNewPassword(event) {
+            event.preventDefault();
+            const newPassword = document.getElementById('new-password').value;
+            const errorEl = document.getElementById('pw-error');
+            errorEl.classList.add('hidden');
+
+            try {
+                const response = await fetch('/change-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ new_password: newPassword })
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    window.location.href = result.redirect;
+                } else {
+                    errorEl.textContent = result.message || 'Could not update password.';
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorEl.textContent = 'Server error. Flask is not running.';
+                errorEl.classList.remove('hidden');
+            }
+        }
+    </script>
+
+</body>
+</html>
