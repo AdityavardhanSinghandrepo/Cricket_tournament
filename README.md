@@ -47,3 +47,23 @@ cricket_tournament/
 │   ├── A.html          # Admin-only ball-by-ball live scorer panel
 │   └── B.html          # Public live scoreboard (auto-polled every 1.5s)
 └── README.md
+
+
+## Screenshots
+
+### Home Page and Points Table
+<img width="1014" height="596" alt="index_page" src="https://github.com/user-attachments/assets/366ab874-a0c9-48c1-a71d-65f7d387e6ca" />
+
+### Admin Portal
+<img width="1038" height="581" alt="Admin_page" src="https://github.com/user-attachments/assets/0cd6b487-dd4b-437f-9056-ec7065f7f6ea" />
+
+### Live Scorer Panel (`/A`)
+<img width="595" height="600" alt="scorer_page" src="https://github.com/user-attachments/assets/c5c8bb17-d29c-4824-b051-139d1b56d7fa" />
+
+### Public Live Scoreboard (`/B`)
+<img width="1045" height="599" alt="scoreboard_page" src="https://github.com/user-attachments/assets/8a4ceb84-1b80-497e-8045-d9ebcf3e919f" />
+
+
+
+
+
