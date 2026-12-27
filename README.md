@@ -47,7 +47,7 @@ cricket_tournament/
 │   ├── A.html          # Admin-only ball-by-ball live scorer panel
 │   └── B.html          # Public live scoreboard (auto-polled every 1.5s)
 └── README.md
-
+```
 
 ## Screenshots
 
